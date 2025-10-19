@@ -1,0 +1,52 @@
+=========================================
+ARQUIVO DE EXPLICAÇÃO: GERENCIADOR DE IMAGENS PGM
+=========================================
+
+VISÃO GERAL DO PROJETO
+----------------------
+Este projeto é um sistema de gerenciamento de banco de dados para imagens no formato PGM (P2 ASCII ou P5 Binário). 
+
+O sistema não armazena as imagens PGM diretamente. Em vez disso, ele aplica uma binarização (limiarização) em uma imagem fornecida, comprime o resultado usando Run-Length Encoding (RLE) e armazena os dados comprimidos em um único arquivo binário (images.bin).
+
+Um segundo arquivo (keys.bin) atua como um índice, armazenando metadados e um "ponteiro" (offset) para a localização exata de cada imagem dentro do arquivo de dados.
+
+O sistema implementa as funcionalidades de inserção, remoção lógica, compactação (remoção física) e reconstrução de imagem (bônus), conforme solicitado na "proposta.pdf".
+
+
+ESTRUTURA DOS ARQUIVOS
+----------------------
+
+1. main.c:
+   - Contém a interface do usuário (menu).
+   - Lida com a entrada do usuário (scanf) e chama as funções apropriadas do gerenciador.
+   - Contém a lógica para a "Reconstrução", que busca múltiplas versões de uma imagem no banco de dados e calcula sua média.
+
+2. gerenciador.h:
+   - O "cabeçalho" principal do sistema.
+   - Define a estrutura 'KeyRecord', que é o formato de cada entrada no arquivo de índice (keys.bin).
+   - Lista os protótipos de todas as funções de gerenciamento (insert_image, delete_image, compact_images, etc.).
+
+3. gerenciador.c:
+   - O "backend" do sistema; implementa a lógica de gerenciamento.
+   - insert_image: Aplica limiar, comprime e anexa os dados ao 'images.bin' e um 'KeyRecord' ao 'keys.bin'.
+   - delete_image: Realiza a remoção lógica definindo a flag 'ativo = 0' no 'KeyRecord' correspondente em 'keys.bin'.
+   - compact_images: Realiza a remoção física. Lê 'keys.bin' e 'images.bin' e cria novos arquivos temporários ("keys_temp.bin", "images_temp.bin"). Apenas os dados de imagens 'ativas' são copiados. Esta função opera com complexidade de espaço O(1) (constante), usando um buffer fixo em vez de carregar todos os índices na memória.
+   - read_image_from_offset: Lê os dados comprimidos de um offset específico em 'images.bin', descomprime e retorna uma estrutura de Imagem.
+
+4. utilitarios_pgm.h:
+   - Define as estruturas de dados básicas da imagem ('ImageHeader', 'Image') e os protótipos das funções de processamento.
+
+5. utilitarios_pgm.c:
+   - Contém as funções de baixo nível para manipulação de imagens.
+   - ler_pgm: Capaz de ler ambos os formatos PGM, P2 (ASCII) e P5 (Binário).
+   - escrever_pgm: Salva uma estrutura 'Image' em um arquivo PGM (P2 ou P5).
+   - aplicar_limiarizacao: Converte uma imagem para seus valores binários (0 ou max_gray) com base em um limiar.
+   - compress_rle: Implementa a compressão. Armazena apenas a contagem de pixels repetidos.
+   - decompress_rle: Reconstrói os pixels a partir das contagens do RLE e do 'first_pixel'.
+
+
+INSTRUÇÕES DE COMPILAÇÃO
+----------------------
+Para compilar o projeto, utilize o seguinte comando:
+
+gcc -g main.c gerenciador.c utilitarios_pgm.c -o gerenciador_de_imagens -lm
